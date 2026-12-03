@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/jobtrack
+    username: jobtrack
+    password: jobtrack
+  flyway:
+    enabled: true
+
+logging:
+  structured:
+    format:
+      console: ""
