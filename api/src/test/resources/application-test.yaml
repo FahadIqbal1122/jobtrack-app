@@ -1,0 +1,13 @@
+# Used by tests (@ActiveProfiles("test")). The database comes from Testcontainers.
+spring:
+  flyway:
+    enabled: true
+
+logging:
+  structured:
+    format:
+      console: ""
+
+jobtrack:
+  jwt:
+    secret: test-secret-that-is-definitely-longer-than-32-bytes

@@ -10,3 +10,7 @@ logging:
   structured:
     format:
       console: ""
+
+jobtrack:
+  jwt:
+    secret: local-dev-secret-change-me-at-least-32-bytes-long

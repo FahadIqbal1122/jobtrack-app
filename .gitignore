@@ -1,0 +1,7 @@
+# local secrets & test artefacts
+.env
+cookies.txt
+*.pem
+.vscode/
+.idea/
+.DS_Store

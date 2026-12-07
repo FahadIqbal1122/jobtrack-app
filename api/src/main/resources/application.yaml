@@ -44,3 +44,12 @@ logging:
       console: ecs
   level:
     root: ${LOG_LEVEL:INFO}
+
+jobtrack:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: jobtrack
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
