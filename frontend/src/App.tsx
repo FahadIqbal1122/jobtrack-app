@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router';
 import { useAuth } from './lib/auth';
 import Layout from './components/Layout';
@@ -8,6 +9,9 @@ import ApplicationsPage from './pages/ApplicationsPage';
 import NewApplicationPage from './pages/NewApplicationPage';
 import EditApplicationPage from './pages/EditApplicationPage';
 import ApplicationDetailPage from './pages/ApplicationDetailPage';
+
+// Loaded on demand: the chart library is big, so it's only downloaded when the dashboard opens.
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 
 /** Only for logged-in users; others go to /login (and come back afterwards). */
 function RequireAuth() {
@@ -22,7 +26,7 @@ function RequireAuth() {
 function GuestOnly() {
   const { user, loading } = useAuth();
   if (loading) return <Spinner fullScreen />;
-  if (user) return <Navigate to="/applications" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
   return <Outlet />;
 }
 
@@ -36,6 +40,14 @@ export default function App() {
 
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
+          <Route
+            path="/dashboard"
+            element={
+              <Suspense fallback={<Spinner />}>
+                <DashboardPage />
+              </Suspense>
+            }
+          />
           <Route path="/applications" element={<ApplicationsPage />} />
           <Route path="/applications/new" element={<NewApplicationPage />} />
           <Route path="/applications/:id" element={<ApplicationDetailPage />} />
@@ -43,7 +55,7 @@ export default function App() {
         </Route>
       </Route>
 
-      <Route path="*" element={<Navigate to="/applications" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }

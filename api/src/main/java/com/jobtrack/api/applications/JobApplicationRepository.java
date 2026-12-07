@@ -24,4 +24,22 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
               and (:pattern is null or lower(a.company) like :pattern or lower(a.role) like :pattern)
             """)
     List<JobApplication> search(UUID userId, Status status, String pattern, Sort sort);
+
+    // ---- queries for the dashboard (/stats) ----
+
+    /** One row per status the user has, e.g. (APPLIED, 4), (INTERVIEW, 2). Counted by the database. */
+    @Query("select a.status as status, count(a) as count from JobApplication a where a.user.id = :userId group by a.status")
+    List<StatusCount> countByStatus(UUID userId);
+
+    /** Just the two dates per application (not whole entities), to group applications by week. */
+    @Query("select new com.jobtrack.api.applications.ActivityDates(a.appliedAt, a.createdAt) "
+            + "from JobApplication a where a.user.id = :userId")
+    List<ActivityDates> activityDates(UUID userId);
+
+    /** A "projection": Spring Data fills this interface from the query's aliases (status, count). */
+    interface StatusCount {
+        Status getStatus();
+
+        long getCount();
+    }
 }

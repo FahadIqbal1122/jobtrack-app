@@ -48,6 +48,15 @@ export interface Application {
   events?: StatusEvent[]; // only on single-application responses
 }
 
+export interface Stats {
+  total: number;
+  byStatus: Record<Status, number>;
+  perWeek: { weekStart: string; count: number }[]; // last 8 weeks, oldest first
+  applied: number; // everything except WISHLIST
+  responded: number; // INTERVIEW + OFFER + REJECTED
+  responseRate: number | null; // 0..1, null when nothing applied yet
+}
+
 /** Body for POST (all optional except company/role) and PATCH (everything optional). */
 export interface ApplicationInput {
   company?: string;

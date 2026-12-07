@@ -2,7 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import type { Application, ApplicationInput, Status } from '../lib/types';
+import type { Application, ApplicationInput, Stats, Status } from '../lib/types';
+
+export function useStats() {
+  return useQuery({
+    queryKey: keys.stats,
+    queryFn: () => api<Stats>('/stats'),
+  });
+}
 
 export interface ApplicationFilters {
   status?: Status;
@@ -10,8 +17,10 @@ export interface ApplicationFilters {
   sort?: string;
 }
 
+// Stats live under the 'applications' key too, so any create/update/delete refreshes the dashboard.
 const keys = {
   all: ['applications'] as const,
+  stats: ['applications', 'stats'] as const,
   list: (f: ApplicationFilters) => ['applications', 'list', f] as const,
   detail: (id: string) => ['applications', 'detail', id] as const,
 };

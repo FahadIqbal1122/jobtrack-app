@@ -34,7 +34,7 @@ export default function RegisterPage() {
     setError(null);
     try {
       await registerUser(email, password, name);
-      navigate('/applications', { replace: true });
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setFieldError('email', { message: 'An account with this email already exists' });

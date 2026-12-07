@@ -25,7 +25,7 @@ export default function LoginPage() {
   } = useForm<Values>({ resolver: zodResolver(schema) });
 
   // Go back to the page the user originally wanted, or the list.
-  const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? '/applications';
+  const from = (location.state as { from?: { pathname: string } } | null)?.from?.pathname ?? '/dashboard';
 
   const onSubmit = handleSubmit(async ({ email, password }) => {
     setError(null);

@@ -20,10 +20,13 @@ export default function Layout() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
           <div className="flex items-center gap-6">
-            <Link to="/applications" className="text-lg font-semibold text-indigo-600">
+            <Link to="/dashboard" className="text-lg font-semibold text-indigo-600">
               📋 JobTrack
             </Link>
             <nav className="flex gap-1">
+              <NavLink to="/dashboard" className={navClass}>
+                Dashboard
+              </NavLink>
               <NavLink to="/applications" end className={navClass}>
                 Applications
               </NavLink>
