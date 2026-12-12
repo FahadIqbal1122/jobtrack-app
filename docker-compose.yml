@@ -6,10 +6,52 @@ services:
       POSTGRES_PASSWORD: jobtrack
       POSTGRES_DB: jobtrack
     ports: ["5433:5432"]
+    # so you can still connect from your laptop / spring-boot:run
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U jobtrack"]
       interval: 5s
       retries: 10
+
+  # One-shot job: apply DB migrations, then exit
+  migrate:
+    build:
+      context: ./api
+      target: migrate
+    image: jobtrack-migrate:dev
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/jobtrack
+      FLYWAY_USER: jobtrack
+      FLYWAY_PASSWORD: jobtrack
+    depends_on:
+      db:
+        condition: service_healthy    # wait until Postgres accepts connections
+    restart: "no"   # it's a job, not a server
+
+  api:
+    build:
+      context: ./api
+      target: runtime
+    image: jobtrack-api:dev
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/jobtrack
+      DB_USERNAME: jobtrack
+      DB_PASSWORD: jobtrack
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set - create .env}    # fail fast if missing
+    ports: ["8080:8080", "8081:8081"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully   # only start after migrations succeeded
+    restart: unless-stopped                         # keep it alive if it exits
+
+  web:
+    build: ./frontend
+    image: jobtrack-web:dev
+    ports: ["3000:8080"]
+    depends_on:
+      api:
+        condition: service_healthy    # uses the HEALTHCHECK from the API Dockerfile
+    restart: unless-stopped
+
 volumes:
   pgdata: {}
