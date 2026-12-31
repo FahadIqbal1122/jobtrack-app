@@ -10,8 +10,6 @@ import NewApplicationPage from './pages/NewApplicationPage';
 import EditApplicationPage from './pages/EditApplicationPage';
 import ApplicationDetailPage from './pages/ApplicationDetailPage';
 
-const x: number = "oops";
-
 // Loaded on demand: the chart library is big, so it's only downloaded when the dashboard opens.
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 
