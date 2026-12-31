@@ -89,4 +89,4 @@ jobs:
 
       - name: Push
         if: steps.exists.outputs.skip == 'false'
-        run: docker push "$IMAGE"
+        run: docker push --platform linux/amd64 "$IMAGE" # single manifest, so ECR basic scan works
