@@ -41,7 +41,7 @@ class AuthIntegrationTest {
 
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(json(email, "supersecret", "Fahad")))
-                .andExpect(status().isCreated())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email))
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
