@@ -1,0 +1,92 @@
+name: Build and push
+
+# WHEN: after something is merged into main (and manually)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # allow this run to request a GitHub OIDC token
+
+# Never cancel a half-finished push; queue instead
+concurrency:
+  group: build-and-push
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  build-push:
+    name: Build + push (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            context: api
+            target: runtime
+            gate: "1"
+          - image: migrate
+            context: api
+            target: migrate
+            gate: "0"
+          - image: web
+            context: frontend
+            target: runtime
+            gate: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      # sha-<first 7 chars of the commit> — same scheme you used by hand
+      - name: Set image tag
+        run: echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      # OIDC handshake → temporary AWS credentials for this job only
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Who am I?
+        run: aws sts get-caller-identity
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2 # docker login to your registry
+
+      - name: Set image name
+        run: echo "IMAGE=${{ steps.ecr.outputs.registry }}/jobtrack/${{ matrix.image }}:${TAG}" >> "$GITHUB_ENV"
+
+      # Tags are IMMUTABLE — if this commit was already pushed, don't fail, just skip
+      - name: Already in ECR?
+        id: exists
+        run: |
+          if aws ecr describe-images --repository-name jobtrack/${{ matrix.image }} \
+               --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$IMAGE already exists — skipping build and push"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        if: steps.exists.outputs.skip == 'false'
+        run: docker build --target ${{ matrix.target }} -t "$IMAGE" ${{ matrix.context }}
+
+      # Same gate as on PRs — never push an image with fixable HIGH/CRITICAL
+      - name: Trivy scan
+        if: steps.exists.outputs.skip == 'false'
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+            --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code ${{ matrix.gate }} \
+            "$IMAGE"
+
+      - name: Push
+        if: steps.exists.outputs.skip == 'false'
+        run: docker push "$IMAGE"
